@@ -45,7 +45,23 @@ In the global chain the pre-dispatch value is the tool's `arguments` object and
 the post-dispatch value is the serialised tool result — `content`, optional
 `structuredContent`, `isError` — so a `phase: result` expression reads
 `structuredContent.…` and has to rebuild that envelope, because the expression's
-result replaces the whole value.
+result replaces the whole value:
+
+```yaml
+    config:
+      phase: result
+      expression: |
+        {
+          "content": content,
+          "structuredContent": { "total": $sum(structuredContent.items.qty) },
+          "isError": isError
+        }
+```
+
+Where a text block of `content` is a JSON copy of the old `structuredContent`,
+the gateway gives it the new value. When the expression leaves
+`structuredContent` out, the gateway removes that block. Other text stays as it
+is.
 
 Unknown fields are rejected, so a mistyped key fails the transform instead of
 being silently ignored.
