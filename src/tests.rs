@@ -105,3 +105,52 @@ fn unknown_config_key_is_rejected() {
         TransformResult::Error { .. }
     ));
 }
+
+fn eval(expression: &str, input: serde_json::Value) -> Result<serde_json::Value, String> {
+    let cfg = json!({ "expression": expression });
+    match JsonataTransform::new("{}").transform_result(&ctx(), &input, &cfg) {
+        TransformResult::Modified { value } => Ok(value),
+        TransformResult::Error { message } => Err(message),
+        other => panic!("{expression}: expected Modified or Error, got {other:?}"),
+    }
+}
+
+/// The engine quotes the expression and its values; the message does not.
+#[test]
+fn an_error_has_a_code_and_not_the_values() {
+    for (expression, want) in [
+        (
+            r#"$number("in-the-text" & x)"#,
+            "the expression has no result for this input (D3030)",
+        ),
+        // The two functions that give the caller a message of the operator.
+        (
+            r#"$error("Order " & x & " is closed: ask sales")"#,
+            "Order 1 is closed: ask sales",
+        ),
+        (r#"$assert(x = 2, "x must be 2")"#, "x must be 2"),
+        (
+            "$assert(x = 2)",
+            "the expression has no result for this input (D3141)",
+        ),
+        (
+            "$error()",
+            "the expression has no result for this input (D3137)",
+        ),
+        // The argument of $error() fails, so it has no message.
+        (
+            r#"$error("in-the-text" + x)"#,
+            "the expression has no result for this input (T2001)",
+        ),
+        (
+            r#"$eval('$error("in-the-text")')"#,
+            "the expression has no result for this input (D3121)",
+        ),
+        (
+            r#""in-the-text" & ("#,
+            "the expression is not valid JSONata (S0203)",
+        ),
+    ] {
+        assert_eq!(eval(expression, json!({"x": 1})), Err(want.to_owned()));
+    }
+}

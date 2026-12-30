@@ -17,7 +17,7 @@ records, or adapting one step's output to the next step's input shape.
 - Projects, filters, aggregates, and reshapes in a single expression (`orders.id`, `$sum(items.qty)`, `{ "names": items.name }`).
 - Fires on tool arguments, on tool results, or on both, selected by `phase`.
 - Rejects any result larger than `max_output_bytes`, so a fan-out expression such as `[1..1000000]` cannot exhaust gateway memory.
-- Reports a parse error, an evaluation error, and a config error distinctly, each as a transform error rather than a silent pass-through.
+- Reports a parse error, an evaluation error, and a config error distinctly, each as a transform error rather than a silent pass-through. A parse or evaluation error has the JSONata code, for example `D3030`, and does not quote the expression or a value. The message of `$error("…")` and `$assert(…, "…")` goes to the caller as you write it, with each value that you join into it.
 - Declares no `required_capabilities` — it never calls back into the host for network, filesystem, or secret access.
 
 ## Configuration
